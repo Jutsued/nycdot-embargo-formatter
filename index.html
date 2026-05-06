@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Embargo HTML Formatter</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+    <style>
+        :root {
+            --bg: #070a13;
+            --surface: #0f1523;
+            --surface2: #161d2e;
+            --border: #1e2a40;
+            --rose: #e11d48;
+            --rose-dark: #be123c;
+            --cyan: #3bffe8;
+            --cyan-dark: #22d3be;
+            --text: #e2e8f0;
+            --muted: #64748b;
+            --success: #22c55e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            min-height: 100vh;
+            padding: 2rem 1.5rem;
+        }
+
+        .app-wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        header {
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 1.25rem;
+        }
+
+        header h1 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--cyan);
+            letter-spacing: -0.02em;
+        }
+
+        header p {
+            color: var(--muted);
+            font-size: 0.85rem;
+            margin-top: 0.3rem;
+        }
+
+        /* Upload Zone */
+        .upload-zone {
+            border: 2px dashed var(--border);
+            border-radius: 10px;
+            background: var(--surface);
+            padding: 2.5rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            position: relative;
+        }
+
+        .upload-zone:hover,
+        .upload-zone.drag-over {
+            border-color: var(--cyan);
+            background: var(--surface2);
+        }
+
+        .upload-zone input[type="file"] {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            cursor: pointer;
+            width: 100%;
+            height: 100%;
+        }
+
+        .upload-icon {
+            font-size: 2.5rem;
+            margin-bottom: 0.75rem;
+            display: block;
+        }
+
+        .upload-zone h2 {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text);
+            margin-bottom: 0.4rem;
+        }
+
+        .upload-zone p {
+            color: var(--muted);
+            font-size: 0.82rem;
+        }
+
+        .file-label {
+            margin-top: 0.6rem;
+            font-size: 0.82rem;
+            color: var(--cyan);
+            font-weight: 500;
+        }
+
+        /* Preview Card */
+        .preview-card {
+            display: none;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.25rem 1.5rem;
+            margin-top: 1.25rem;
+        }
+
+        .preview-card.visible {
+            display: block;
+        }
+
+        .card-title {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .auto-badge {
+            font-size: 0.65rem;
+            background: #1e3a2f;
+            color: #6ee7b7;
+            border-radius: 4px;
+            padding: 1px 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .field-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.85rem;
+        }
+
+        @media (max-width: 600px) {
+            .field-group {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            font-size: 0.82rem;
+        }
+
+        .field label {
+            font-weight: 600;
+            color: var(--muted);
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .field input {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.5rem 0.75rem;
+            color: var(--text);
+            font-size: 0.85rem;
+            outline: none;
+            transition: border-color 0.2s;
+            width: 100%;
+        }
+
+        .field input:focus {
+            border-color: var(--cyan);
+        }
+
+        .field input.auto {
+            border-left: 3px solid #22c55e;
+        }
+
+        .field input.edited {
+            border-left: 3px solid var(--cyan);
+        }
+
+        .sections-row {
+            margin-top: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .sections-label {
+            font-size: 0.72rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .sec-tag {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 20px;
+            padding: 0.2rem 0.65rem;
+            font-size: 0.76rem;
+            color: var(--text);
+        }
+
+        .sec-tag em {
+            color: var(--muted);
+            font-style: normal;
+            margin-left: 3px;
+        }
+
+        /* Convert Button */
+        .btn-convert {
+            display: block;
+            width: 100%;
+            margin-top: 1.25rem;
+            padding: 0.85rem;
+            background: var(--rose);
+            color: #fff;
+            font-size: 0.95rem;
+            font-weight: 700;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .btn-convert:hover:not(:disabled) {
+            background: var(--rose-dark);
+            transform: translateY(-1px);
+        }
+
+        .btn-convert:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        /* Error */
+        .error-bar {
+            display: none;
+            align-items: center;
+            gap: 0.75rem;
+            margin-top: 1rem;
+            padding: 0.75rem 1rem;
+            background: #2d0a14;
+            border: 1px solid #7f1d33;
+            border-radius: 8px;
+            font-size: 0.84rem;
+            color: #fca5a5;
+        }
+
+        .error-bar.visible {
+            display: flex;
+        }
+
+        /* Output */
+        .output-section {
+            display: none;
+            margin-top: 1.5rem;
+        }
+
+        .output-section.visible {
+            display: block;
+        }
+
+        .output-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 0.6rem;
+        }
+
+        .output-header h3 {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--muted);
+        }
+
+        .btn-copy {
+            background: var(--cyan);
+            color: #070a13;
+            border: none;
+            border-radius: 6px;
+            padding: 0.4rem 1rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-copy:hover {
+            background: var(--cyan-dark);
+        }
+
+        .btn-copy.copied {
+            background: var(--success);
+            color: #fff;
+        }
+
+        .code-block {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1.25rem 1.5rem;
+            font-family: 'Cascadia Code', 'Fira Code', Consolas, monospace;
+            font-size: 0.78rem;
+            line-height: 1.8;
+            color: #a8d8c8;
+            white-space: pre;
+            overflow-x: auto;
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .code-block::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .code-block::-webkit-scrollbar-track {
+            background: var(--surface2);
+        }
+
+        .code-block::-webkit-scrollbar-thumb {
+            background: var(--border);
+            border-radius: 3px;
+        }
+
+        footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.75rem;
+            margin-top: 2.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="app-wrapper">
+
+        <header>
+            <h1>🚧 Embargo HTML Formatter</h1>
+            <p>Upload a Special Event Construction Embargo .docx — get ready-to-paste HTML. No API. No tokens.</p>
+        </header>
+
+        <!-- Upload -->
+        <div class="upload-zone" id="uploadZone">
+            <input type="file" id="fileInput" accept=".docx" />
+            <span class="upload-icon">📄</span>
+            <h2>Drop your .docx here</h2>
+            <p>or click to browse</p>
+            <div class="file-label" id="fileLabel"></div>
+        </div>
+
+        <!-- Parsed fields / overrides -->
+        <div class="preview-card" id="previewCard">
+            <div class="card-title">
+                Parsed Fields <span class="auto-badge">auto-detected</span>
+                <span
+                    style="color:var(--muted);font-size:0.72rem;font-weight:400;text-transform:none;letter-spacing:0">—
+                    edit anything before generating</span>
+            </div>
+
+            <div class="field-group">
+                <div class="field">
+                    <label for="fieldTitle">Event Title</label>
+                    <input type="text" id="fieldTitle" />
+                </div>
+                <div class="field">
+                    <label for="fieldDates">Date Range</label>
+                    <input type="text" id="fieldDates" />
+                </div>
+                <div class="field">
+                    <label for="fieldAnchor">Anchor / ID <code style="font-size:0.68rem;opacity:0.6">#id</code></label>
+                    <input type="text" id="fieldAnchor" />
+                </div>
+                <div class="field">
+                    <label for="fieldPdf">Map PDF Filename</label>
+                    <input type="text" id="fieldPdf" />
+                </div>
+            </div>
+
+            <div class="sections-row">
+                <span class="sections-label">Sections detected →</span>
+                <div id="sectionTags"></div>
+            </div>
+        </div>
+
+        <button class="btn-convert" id="convertBtn" disabled>Generate HTML</button>
+
+        <div class="error-bar" id="errorBar">⚠️ <span id="errorText"></span></div>
+
+        <!-- Output -->
+        <div class="output-section" id="outputSection">
+            <div class="output-header">
+                <h3>Generated HTML</h3>
+                <button class="btn-copy" id="copyBtn">Copy</button>
+            </div>
+            <pre class="code-block" id="codeBlock"></pre>
+        </div>
+
+    </div>
+
+    <footer>© 2025 Pablo A. Bonilla || Embargo HTML Formatter</footer>
+
+    <script>
+        // ─────────────────────────────────────────────
+        //  STATE
+        // ─────────────────────────────────────────────
+        let parsedSections = [];   // saved from parse, used at generate time
+
+        // ─────────────────────────────────────────────
+        //  FILE UPLOAD
+        // ─────────────────────────────────────────────
+        const uploadZone = document.getElementById('uploadZone');
+        const fileInput = document.getElementById('fileInput');
+
+        fileInput.addEventListener('change', e => {
+            const f = e.target.files[0];
+            if (f) processFile(f);
+        });
+
+        uploadZone.addEventListener('dragover', e => {
+            e.preventDefault();
+            uploadZone.classList.add('drag-over');
+        });
+        uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag-over'));
+        uploadZone.addEventListener('drop', e => {
+            e.preventDefault();
+            uploadZone.classList.remove('drag-over');
+            const f = e.dataTransfer.files[0];
+            if (f && f.name.endsWith('.docx')) processFile(f);
+            else showError('Please drop a .docx file.');
+        });
+
+        async function processFile(file) {
+            clearError();
+            document.getElementById('outputSection').classList.remove('visible');
+            document.getElementById('fileLabel').textContent = '✅ ' + file.name;
+
+            try {
+                const buf = await file.arrayBuffer();
+                const result = await mammoth.convertToHtml({ arrayBuffer: buf });
+                const data = parseEmbargoDoc(result.value);
+
+                if (!data.title) {
+                    showError('Could not detect the event title. The first bold line in the document should be the event name.');
+                    return;
+                }
+
+                parsedSections = data.sections;
+                populateFields(data);
+
+                document.getElementById('previewCard').classList.add('visible');
+                document.getElementById('convertBtn').disabled = false;
+
+            } catch (err) {
+                showError('Could not read file: ' + err.message);
+                console.error(err);
+            }
+        }
+
+        // ─────────────────────────────────────────────
+        //  PARSE
+        //
+        //  mammoth.convertToHtml turns the docx into:
+        //
+        //    <p><strong>19th Annual Dance Parade & Festival</strong></p>
+        //    <p>A Special Event Construction Embargo...</p>
+        //    <p>To apply for a waiver...</p>
+        //    <p><strong>Embargo Dates & Times:</strong></p>
+        //    <p>Thursday, May 14th (12:01am) 2026 –</p>
+        //    <p>Saturday, May 16th (11:59pm) 2026</p>
+        //    <p><strong>Embargoed Locations:</strong></p>
+        //    <p><strong>Formation:</strong></p>
+        //    <ul><li>18th Street between...</li></ul>
+        //    <p><strong>Route:</strong></p>
+        //    <ul><li>...</li></ul>
+        //    ...
+        //
+        //  We walk the elements with a simple state machine.
+        // ─────────────────────────────────────────────
+        function parseEmbargoDoc(htmlStr) {
+            const dom = new DOMParser().parseFromString(htmlStr, 'text/html');
+            const nodes = Array.from(dom.body.children);
+
+            let title = '';
+            let dateLines = [];
+            let sections = [];
+            let curSec = null;
+
+            // Returns true if the paragraph's text is entirely wrapped in <strong>
+            function allBold(el) {
+                if (!el.querySelector('strong')) return false;
+                const fullText = el.textContent.trim();
+                const boldText = Array.from(el.querySelectorAll('strong'))
+                    .map(s => s.textContent.trim()).join('');
+                return fullText.length > 0 && fullText === boldText;
+            }
+
+            let phase = 'TITLE';   // TITLE → BODY → DATES → LOCATIONS
+
+            for (const el of nodes) {
+                const tag = el.tagName.toLowerCase();
+                const text = el.textContent.trim();
+                if (!text) continue;
+
+                const isDatesHeader = /embargo.*date|date.*time/i.test(text);
+                const isLocationHeader = /embargoed\s+location/i.test(text);
+
+                switch (phase) {
+
+                    case 'TITLE':
+                        // First bold paragraph (or actual heading) = event name
+                        if (allBold(el) || /^h[1-6]$/.test(tag)) {
+                            title = text.replace(/:$/, '').trim();
+                            phase = 'BODY';
+                        }
+                        break;
+
+                    case 'BODY':
+                        // Skip the two boilerplate paragraphs (embargo text + waiver)
+                        // until we see the Dates & Times header
+                        if (isDatesHeader) phase = 'DATES';
+                        break;
+
+                    case 'DATES':
+                        if (isLocationHeader) {
+                            phase = 'LOCATIONS';
+                        } else if (!isDatesHeader && tag === 'p') {
+                            // Each date line is a separate paragraph
+                            dateLines.push(text);
+                        }
+                        break;
+
+                    case 'LOCATIONS':
+                        if (tag === 'ul') {
+                            // Bullet list → attach items to the current sub-section
+                            if (curSec) {
+                                Array.from(el.querySelectorAll('li'))
+                                    .map(li => li.textContent.trim())
+                                    .filter(Boolean)
+                                    .forEach(item => curSec.items.push(item));
+                            }
+                        } else if (allBold(el) && tag === 'p') {
+                            // Bold paragraph = new sub-section header (Formation, Route, etc.)
+                            curSec = { name: text.replace(/:$/, '').trim(), items: [] };
+                            sections.push(curSec);
+                        } else if (tag === 'p' && curSec && text) {
+                            // Fallback: some docs use plain paragraphs instead of <li>
+                            curSec.items.push(text);
+                        }
+                        break;
+                }
+            }
+
+            // Join the date lines into one string.
+            // ["Thursday, May 14th (12:01am) 2026 –", "Saturday, May 16th (11:59pm) 2026"]
+            // → "Thursday, May 14th (12:01am) 2026 – Saturday, May 16th (11:59pm) 2026"
+            const dateRange = dateLines
+                .join(' ')
+                .replace(/\s+/g, ' ')
+                .replace(/\s*–\s*/g, ' – ')
+                .trim();
+
+            return { title, dateRange, sections };
+        }
+
+        // ─────────────────────────────────────────────
+        //  ANCHOR  →  "danceparadefestival"
+        //  Strip ordinals, "Annual", conjunctions, spaces
+        // ─────────────────────────────────────────────
+        function makeAnchor(title) {
+            return title
+                .toLowerCase()
+                .replace(/\d+(st|nd|rd|th)\b/gi, '')  // 19th → ''
+                .replace(/\bannual\b/gi, '')
+                .replace(/\bthe\b|\band\b|\bof\b|\ba\b/gi, '')
+                .replace(/&/g, '')
+                .replace(/[^a-z0-9]/g, '')
+                .trim();
+        }
+
+        // ─────────────────────────────────────────────
+        //  PDF FILENAME  →  "emb-2026-19th-annual-dance-parade-festival-map.pdf"
+        // ─────────────────────────────────────────────
+        function makePdfFilename(title, year) {
+            const slug = title
+                .toLowerCase()
+                .replace(/[^a-z0-9\s]/g, '')
+                .trim()
+                .replace(/\s+/g, '-');
+            return `emb-${year}-${slug}-map.pdf`;
+        }
+
+        function getYear(dateRange) {
+            const m = dateRange.match(/\b(20\d{2})\b/);
+            return m ? m[1] : String(new Date().getFullYear());
+        }
+
+        // ─────────────────────────────────────────────
+        //  POPULATE PREVIEW FIELDS
+        // ─────────────────────────────────────────────
+        function populateFields({ title, dateRange, sections }) {
+            const year = getYear(dateRange);
+
+            setField('fieldTitle', title);
+            setField('fieldDates', dateRange);
+            setField('fieldAnchor', makeAnchor(title));
+            setField('fieldPdf', makePdfFilename(title, year));
+
+            const tagsEl = document.getElementById('sectionTags');
+            tagsEl.innerHTML = '';
+
+            if (sections.length === 0) {
+                tagsEl.innerHTML = '<span style="color:var(--muted);font-size:0.76rem">none detected</span>';
+                return;
+            }
+
+            sections.forEach(s => {
+                const span = document.createElement('span');
+                span.className = 'sec-tag';
+                span.innerHTML = s.name + ' <em>(' + s.items.length + ')</em>';
+                tagsEl.appendChild(span);
+            });
+        }
+
+        function setField(id, value) {
+            const el = document.getElementById(id);
+            el.value = value;
+            el.className = 'auto';
+            el.addEventListener('input', () => {
+                el.className = 'edited';
+            }, { once: true });
+        }
+
+        // ─────────────────────────────────────────────
+        //  GENERATE HTML
+        // ─────────────────────────────────────────────
+        document.getElementById('convertBtn').addEventListener('click', () => {
+            clearError();
+
+            const title = document.getElementById('fieldTitle').value.trim();
+            const dateRange = document.getElementById('fieldDates').value.trim();
+            const anchor = document.getElementById('fieldAnchor').value.trim();
+            const pdfFile = document.getElementById('fieldPdf').value.trim();
+
+            if (!title) { showError('Event title cannot be empty.'); return; }
+            if (!anchor) { showError('Anchor ID cannot be empty.'); return; }
+
+            const html = buildHtml(title, dateRange, anchor, pdfFile, parsedSections);
+            document.getElementById('codeBlock').textContent = html;
+            document.getElementById('outputSection').classList.add('visible');
+            document.getElementById('outputSection').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+
+        function buildHtml(title, dateRange, anchor, pdfFile, sections) {
+            const pdfPath = `../../downloads/pdf/${pdfFile}`;
+            const out = [];
+
+            out.push(`<li><a href="#${anchor}">${title}</a></li>`);
+            out.push(`<h2 id="${anchor}">${title}</h2>`);
+            out.push(`<p>A Special Event Construction Embargo is in effect for the ${title}. During this time frame, only`);
+            out.push(`  emergency work may be performed provided an emergency number is received from the New York City Department of`);
+            out.push(`  Transportation. Any non-emergency permits issued prior to the date of this notice are hereby suspended for the dates`);
+            out.push(`  and locations indicated below. Utility cover openings are also restricted unless an emergency authorization number has been`);
+            out.push(`  obtained from the Department of Transportation. There will be strict enforcement of this embargo and violators`);
+            out.push(`  are subject to be summonsed. The embargoed dates and locations are as follows: (<a`);
+            out.push(`    href="${pdfPath}">See map</a>):</p>`);
+            out.push(``);
+            out.push(`<p>To apply for a waiver, please email <a href="mailto:specialevents@dot.nyc.gov">specialevents@dot.nyc.gov.</a> In the`);
+            out.push(`  subject line include <strong>"event name / waiver request".</strong> In the body of your email, please describe in`);
+            out.push(`  detail the scope and timeline of work and attach any relevant drawings. If you have any questions, please contact the`);
+            out.push(`  <strong>Office of Special Events: (212) 839-6620</strong>`);
+            out.push(`</p>`);
+            out.push(``);
+            out.push(`<h3>Embargoed Locations:</h3>`);
+            out.push(``);
+            out.push(`<p><strong>Date(s)</strong></p>`);
+            out.push(`<p>${dateRange}</p>`);
+            out.push(``);
+            out.push(`<p><strong>Location(s):</strong></p>`);
+
+            for (const sec of sections) {
+                out.push(``);
+                out.push(`<h4>${sec.name}:</h4>`);
+                out.push(`<ul>`);
+                sec.items.forEach(item => out.push(`<li>${item}</li>`));
+                out.push(`</ul>`);
+            }
+
+            out.push(``);
+            out.push(`<br>`);
+
+            return out.join('\n');
+        }
+
+        // ─────────────────────────────────────────────
+        //  COPY BUTTON
+        // ─────────────────────────────────────────────
+        document.getElementById('copyBtn').addEventListener('click', () => {
+            navigator.clipboard.writeText(document.getElementById('codeBlock').textContent).then(() => {
+                const btn = document.getElementById('copyBtn');
+                btn.textContent = 'Copied!';
+                btn.classList.add('copied');
+                setTimeout(() => { btn.textContent = 'Copy'; btn.classList.remove('copied'); }, 2000);
+            });
+        });
+
+        // ─────────────────────────────────────────────
+        //  HELPERS
+        // ─────────────────────────────────────────────
+        function showError(msg) {
+            document.getElementById('errorText').textContent = msg;
+            document.getElementById('errorBar').classList.add('visible');
+        }
+        function clearError() {
+            document.getElementById('errorBar').classList.remove('visible');
+        }
+    </script>
+
+</body>
+
+</html>
